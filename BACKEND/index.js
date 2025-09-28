@@ -1,0 +1,87 @@
+const express = require('express');
+const mysql = require('mysql');
+const cors = require('cors');
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const db = mysql.createConnection({
+    host: 'localhost',
+    user: 'root',
+    password: '',
+    database: 'pruebas'
+});
+
+db.connect(err => {
+    if (err) {
+        console.error('Error de conexion:', err);
+        return;
+    }
+    console.log('Conectado a la base de datos');
+})
+
+app.get('/usuarios', (req, res) => {
+    db.query('SELECT * FROM usuarios', (err, results) => {
+        if (err) {
+            console.error('Error al obtener usuarios:', err);
+            return res.status(500).send('Error al obtener usuarios');
+        }
+        res.json(results);
+    })
+})
+
+app.post('/usuarios', (req, res) => {
+    const { nombre, email } = req.body
+
+    const query = 'INSERT INTO usuarios (nombre, email) VALUES (?, ?)';
+
+    db.query(query, [nombre, email], (err, results) => {
+        if (err) {
+            console.error('Error al agregar usuario:', err);
+            return res.status(500).send('Error al agregar usuario');
+        } else {
+            res.status(201).json({
+                id: results.insertId,
+                nombre,
+                email
+            })
+        }
+    })
+})
+
+app.put('/usuarios/:id', (req, res) => {
+    const { id } = req.params;
+    const { nombre, email } = req.body;
+    
+    const query = 'UPDATE usuarios SET nombre = ?, email = ? WHERE id = ?'
+
+    db.query(query, [nombre, email, id], (err, results) => {
+        if (err) {
+            console.error('Error al actualizar usuario:', err);
+            return res.status(500).send('Error al actualizar usuario');
+        } else {
+            res.json({ id, nombre, email });
+        }
+    })
+})
+
+app.delete('/usuarios/delete/:id', (req, res) => {
+    const { id } = req.params;
+
+    const query = 'DELETE FROM usuarios WHERE id = ?';
+
+    db.query(query, [id], (err, results) => {
+        if (err) {
+            console.error('Error al eliminar usuario:', err);
+            return res.status(500).send('Error al eliminar usuario');
+        } else {
+            res.json(204).send()
+        }
+    })
+})
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Servidor corriendo en el puerto ${PORT}`);
+})
